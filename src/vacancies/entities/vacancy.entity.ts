@@ -15,4 +15,8 @@ export class Vacancy {
   status: VacancyStatus = VacancyStatus.Draft;
   description: string = '';
   createdAt: Date = new Date();
+
+  constructor(partial: Partial<Vacancy>) {
+    Object.assign(this, partial);
+  }
 }
