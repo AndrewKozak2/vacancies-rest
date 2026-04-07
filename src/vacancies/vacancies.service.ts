@@ -24,15 +24,13 @@ export class VacanciesService {
   }
 
   findAll(status?: VacancyStatus, department?: string) {
-    let result = this.vacancies;
-
-    if (status) {
-      result = result.filter((vacancy) => vacancy.status === status);
-    }
-    if (department) {
-      result = result.filter((vacancy) => vacancy.department === department);
-    }
-    return result;
+    return this.vacancies.filter((vacancy) => {
+      const isStatusMatch = status ? vacancy.status === status : true;
+      const isDepartmentMatch = department
+        ? vacancy.department === department
+        : true;
+      return isStatusMatch && isDepartmentMatch;
+    });
   }
 
   findOne(id: string) {
