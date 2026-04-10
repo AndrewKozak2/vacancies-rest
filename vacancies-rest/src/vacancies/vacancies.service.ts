@@ -4,69 +4,68 @@ import {
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 import { CreateVacancyDto } from './dto/create-vacancy.dto';
 import { UpdateVacancyDto } from './dto/update-vacancy.dto';
 import { VacancyStatus, Vacancy } from './entities/vacancy.entity';
-import * as crypto from 'crypto';
 
 @Injectable()
 export class VacanciesService {
-  private vacancies: Vacancy[] = [];
-  create(createVacancyDto: CreateVacancyDto) {
-    const newVacancy = new Vacancy({
-      ...createVacancyDto,
-      id: crypto.randomUUID(),
-      status: VacancyStatus.Draft,
-      createdAt: new Date(),
-    });
-    this.vacancies.push(newVacancy);
-    return newVacancy;
+  constructor(
+    @InjectRepository(Vacancy)
+    private readonly vacancyRepository: Repository<Vacancy>,
+  ) {}
+
+  async create(createVacancyDto: CreateVacancyDto) {
+    const newVacancy = this.vacancyRepository.create(createVacancyDto);
+    return await this.vacancyRepository.save(newVacancy);
   }
 
-  findAll(status?: VacancyStatus, department?: string) {
-    return this.vacancies.filter((vacancy) => {
-      const isStatusMatch = status ? vacancy.status === status : true;
-      const isDepartmentMatch = department
-        ? vacancy.department === department
-        : true;
-      return isStatusMatch && isDepartmentMatch;
+  async findAll(status?: VacancyStatus, department?: string) {
+    return await this.vacancyRepository.find({
+      where: {
+        status: status || undefined,
+        department: department || undefined,
+      },
+      order: {
+        createdAt: 'DESC',
+      },
     });
   }
 
-  findOne(id: string) {
-    const vacancy = this.vacancies.find((vacancy) => vacancy.id === id);
+  async findOne(id: string) {
+    const vacancy = await this.vacancyRepository.findOneBy({ id });
     if (!vacancy) {
       throw new NotFoundException(`Vacancy with id ${id} not found`);
     }
     return vacancy;
   }
 
-  update(id: string, updateVacancyDto: UpdateVacancyDto) {
-    const vacancy = this.findOne(id);
+  async update(id: string, updateVacancyDto: UpdateVacancyDto) {
+    const vacancy = await this.findOne(id);
     Object.assign(vacancy, updateVacancyDto);
-    return vacancy;
+    return await this.vacancyRepository.save(vacancy);
   }
 
-  updateStatus(id: string, newStatus: VacancyStatus) {
-    const vacancy = this.findOne(id);
+  async updateStatus(id: string, newStatus: VacancyStatus) {
+    const vacancy = await this.findOne(id);
     if (!this.isValidTransition(vacancy.status, newStatus)) {
       throw new BadRequestException(
         `Invalid status transition from ${vacancy.status} to ${newStatus}`,
       );
     }
     vacancy.status = newStatus;
-    return vacancy;
+    return await this.vacancyRepository.save(vacancy);
   }
 
-  remove(id: string) {
-    const vacancy = this.findOne(id);
+  async remove(id: string) {
+    const vacancy = await this.findOne(id);
     if (vacancy.status !== VacancyStatus.Draft) {
       throw new ConflictException(
         `Only vacancies in Draft status can be deleted`,
       );
     }
-    const index = this.vacancies.findIndex((v) => v.id === id);
-    this.vacancies.splice(index, 1);
     return vacancy;
   }
 

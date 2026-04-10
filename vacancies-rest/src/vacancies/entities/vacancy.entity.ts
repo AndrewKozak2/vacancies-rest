@@ -1,3 +1,10 @@
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+} from 'typeorm';
+
 export enum VacancyStatus {
   Draft = 'Draft',
   Open = 'Open',
@@ -5,18 +12,36 @@ export enum VacancyStatus {
   Closed = 'Closed',
 }
 
+@Entity('vacancies')
 export class Vacancy {
-  id: string = '';
-  title: string = '';
-  department: string = '';
-  location: string = '';
-  salaryMin: number = 0;
-  salaryMax: number = 0;
-  status: VacancyStatus = VacancyStatus.Draft;
-  description: string = '';
-  createdAt: Date = new Date();
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
 
-  constructor(partial: Partial<Vacancy>) {
-    Object.assign(this, partial);
-  }
+  @Column()
+  title!: string;
+
+  @Column({
+    type: 'enum',
+    enum: VacancyStatus,
+    default: VacancyStatus.Draft,
+  })
+  status!: VacancyStatus;
+
+  @CreateDateColumn()
+  createdAt!: Date;
+
+  @Column({ type: 'varchar', nullable: true })
+  department!: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  location!: string | null;
+
+  @Column({ type: 'int', nullable: true })
+  salaryMin!: number | null;
+
+  @Column({ type: 'int', nullable: true })
+  salaryMax!: number | null;
+
+  @Column({ type: 'text', nullable: true })
+  description!: string | null;
 }
